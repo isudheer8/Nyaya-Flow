@@ -1,0 +1,19 @@
+# --- Security (NEVER UPLOAD THESE) ---
+.env
+.env.local
+secrets.json
+
+# --- Python & UV ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Local Data (Don't clutter the repo) ---
+*.pdf
+brain/data/
+temp/
+
+# --- OS Junk ---
+.DS_Store
+Thumbs.db

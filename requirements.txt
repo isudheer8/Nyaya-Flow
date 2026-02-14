@@ -1,0 +1,22 @@
+# Core AI & Graph Framework
+langchain==0.1.12
+langchain-community==0.0.28
+langchain-core==0.1.32
+langchain-groq==0.0.1
+langgraph==0.0.26
+
+# Database & Vector Store
+supabase==2.3.4
+gotrue==2.3.0
+postgrest==0.16.0
+fastembed==0.2.2
+
+# Utilities
+python-dotenv==1.0.1
+pypdf==4.1.0
+reportlab==4.1.0
+duckduckgo-search==5.0.0
+
+# Frontend
+streamlit==1.32.2
+watchdog==4.0.0
