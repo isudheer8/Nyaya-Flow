@@ -1,42 +1,34 @@
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
-from brain.core.state import CaseState, TimelineEvent
-import os
+from brain.core.state import CaseState
 
-# Initialize LLM
+# Re-use our robust database search!
+from brain.agents.qa.qa import retrieve 
+
 llm = ChatGroq(model="llama-3.3-70b-versatile")
 
 def timeline_agent(state: CaseState):
-    print("⏳ Timeline Agent is working...")
+    print("⏳ Timeline Agent is extracting chronologies...")
+    case_id = state.get("case_id")
     
-    # If we have no emails, return empty to prevent crash
-    emails = state.get("raw_emails", [])
-    if not emails:
-        return {"timeline": []}
-
-    system_prompt = """
-    You are an expert legal analyst. 
-    Extract a chronological timeline from the provided emails.
-    Return a JSON list of objects with keys: date, time, description, source, contradiction (boolean).
-    """
+    # 1. Ask the database for anything related to dates/events in this case
+    context = retrieve("Extract all dates, timestamps, events, and deadlines.", case_id)
     
-    user_prompt = f"Analyze these emails: {str(emails)}"
+    # 2. Force the AI to format it as JSON
+    prompt = ChatPromptTemplate.from_template("""
+    You are a legal chronology expert. Extract a timeline of events from the case evidence.
+    Return ONLY a JSON list of objects with 'date' and 'event' keys.
+    If no dates are found, return an empty list [].
     
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", system_prompt),
-        ("user", user_prompt)
-    ])
+    Evidence Context: 
+    {context}
+    """)
     
     chain = prompt | llm | JsonOutputParser()
-    
     try:
-        events = chain.invoke({})
-        # Ensure the AI returns a list
-        if isinstance(events, list):
-            return {"timeline": events}
-        return {"timeline": []}
-        
+        timeline = chain.invoke({})
+        return {"timeline": timeline}
     except Exception as e:
         print(f"❌ Timeline Error: {e}")
-        return {"timeline": []}
+        return {"timeline": [{"date": "Unknown", "event": "Failed to extract timeline."}]}

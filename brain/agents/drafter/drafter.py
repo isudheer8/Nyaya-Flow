@@ -1,31 +1,37 @@
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
 from brain.core.state import CaseState
-import os
 
-llm = ChatGroq(api_key=os.getenv("GROQ_API_KEY"), model="llama-3.3-70b-versatile")
+llm = ChatGroq(model="llama-3.3-70b-versatile")
 
 def draft_agent(state: CaseState):
-    print("✍️ Drafter is writing the document...")
-    
-    # It reads from the other agents' work!
+    print("📝 Drafter Agent is writing the legal notice...")
+    query = state.get("user_query", "Draft a legal summary")
     timeline = state.get("timeline", [])
     research = state.get("research_findings", [])
     
-    prompt = f"""
-    Write a 'Legal Notice for Breach of Contract' based on these facts:
-    Timeline: {timeline}
-    Precedents: {research}
+    prompt = ChatPromptTemplate.from_template("""
+    You are a Senior Legal Associate. Draft a professional legal notice or memo based on the following:
     
-    Keep it professional, aggressive, and cite the precedents found.
-    """
+    Objective: {query}
     
-    response = llm.invoke(prompt)
+    Case Timeline: 
+    {timeline}
     
-    return {
-        "drafts": [{
-            "doc_type": "Legal Notice",
-            "content": response.content,
-            "status": "Draft"
-        }]
-    }
+    Relevant Case Law (Precedents): 
+    {research}
+    
+    Instructions:
+    - Format nicely in Markdown.
+    - Be authoritative and formal.
+    - Cite the precedents naturally in the argument.
+    """)
+    
+    chain = prompt | llm | StrOutputParser()
+    try:
+        draft = chain.invoke({"query": query, "timeline": timeline, "research": research})
+        return {"drafts": [{"content": draft}]}
+    except Exception as e:
+        print(f"❌ Drafter Error: {e}")
+        return {"drafts": [{"content": "Drafting failed due to an error."}]}

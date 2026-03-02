@@ -17,3 +17,6 @@ temp/
 # --- OS Junk ---
 .DS_Store
 Thumbs.db
+
+credentials.json
+token.json
